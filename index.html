@@ -1,0 +1,194 @@
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500&display=swap" rel="stylesheet">
+
+<div id="chart-wrapper-meena" style="
+  background:#F8F4EE;
+  padding:40px 30px 80px;
+  border-radius:12px;
+  max-width:850px;
+  margin:auto;
+  position:relative;
+  font-family:'Plus Jakarta Sans', sans-serif;
+">
+
+  <h2 style="margin:0 0 10px; color:#000; font-weight:500;">
+    Impact de Meena Manch sur les résultats économiques des femmes
+  </h2>
+
+  <p style="margin:0 0 25px; color:#000; font-size:14px;">
+    Les points indiquent les effets estimés et les lignes verticales montrent l’incertitude autour de ces estimations.
+  </p>
+
+  <canvas id="myChart-meena"></canvas>
+
+  <p style="margin-top:20px; font-size:13px; color:#000;">
+    Source : Calculs des auteurs à partir des données UDAYA.
+  </p>
+
+  <div style="
+    position:absolute;
+    bottom:15px;
+    left:50%;
+    transform:translateX(-50%);
+    width:50px;
+    height:50px;
+    background:white;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:800;
+    color:black;
+    box-shadow:0 2px 6px rgba(0,0,0,0.1);
+  ">
+    Gd
+  </div>
+</div>
+
+<script type="text/javascript">
+/* <![CDATA[ */
+(function () {
+
+  function loadChartScript(callback) {
+    if (window.Chart) {
+      callback();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = "https://cdn.jsdelivr.net/npm/chart.js";
+    script.onload = callback;
+    document.head.appendChild(script);
+  }
+
+  function initChart() {
+
+    const canvas = document.getElementById('myChart-meena');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+
+    const errorBarPlugin = {
+      id: 'errorBars',
+      afterDatasetsDraw(chart) {
+        const {ctx, scales: {y}} = chart;
+
+        chart.data.datasets.forEach((dataset, i) => {
+          const meta = chart.getDatasetMeta(i);
+
+          meta.data.forEach((point, index) => {
+            const val = dataset.data[index];
+            const err = dataset.error[index];
+            if (!err) return;
+
+            const xPos = point.x;
+            const yTop = y.getPixelForValue(val.y + err);
+            const yBottom = y.getPixelForValue(val.y - err);
+
+            ctx.save();
+            ctx.strokeStyle = dataset.backgroundColor;
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(xPos, yTop);
+            ctx.lineTo(xPos, yBottom);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(xPos - 6, yTop);
+            ctx.lineTo(xPos + 6, yTop);
+            ctx.moveTo(xPos - 6, yBottom);
+            ctx.lineTo(xPos + 6, yBottom);
+            ctx.stroke();
+
+            ctx.restore();
+          });
+        });
+      }
+    };
+
+    const zeroLinePlugin = {
+      id: 'zeroLine',
+      afterDraw(chart) {
+        const {ctx, chartArea, scales: {y}} = chart;
+        const yZero = y.getPixelForValue(0);
+
+        ctx.save();
+        ctx.strokeStyle = '#d33c62';
+        ctx.setLineDash([6, 6]);
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.moveTo(chartArea.left, yZero);
+        ctx.lineTo(chartArea.right, yZero);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    };
+
+    new Chart(ctx, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Travail rémunéré', data: [{x:1, y:0.075}], error: [0.045], backgroundColor: '#323da5' },
+          { label: 'Formation professionnelle', data: [{x:2, y:0.09}], error: [0.045], backgroundColor: '#d33c62' },
+          { label: 'Actuellement en études', data: [{x:3, y:0.145}], error: [0.045], backgroundColor: '#ffd166' },
+          { label: 'Études secondaires complétées', data: [{x:4, y:0.19}], error: [0.055], backgroundColor: '#ee7b72' },
+          { label: 'Profession non traditionnelle', data: [{x:5, y:0.045}], error: [0.03], backgroundColor: '#06d6a0' }
+        ]
+      },
+      options: {
+        animation: {
+          duration: 1200,
+          easing: 'easeOutQuart'
+        },
+        plugins: {
+          tooltip: { enabled: false },
+          legend: {
+            position: 'bottom',
+            labels: {
+              color: '#000',
+              font: {
+                family: 'Plus Jakarta Sans',
+                weight: '500'
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            min: 0.5,
+            max: 5.5,
+            ticks: { display: false },
+            grid: { display: false }
+          },
+          y: {
+            min: -0.1,
+            max: 0.3,
+            ticks: {
+              stepSize: 0.05,
+              color: '#000',
+              font: { family: 'Plus Jakarta Sans' }
+            },
+            title: {
+              display: true,
+              text: 'Coefficient de régression',
+              color: '#000',
+              font: {
+                family: 'Plus Jakarta Sans',
+                weight: '500'
+              }
+            },
+            grid: { color: '#ddd' }
+          }
+        }
+      },
+      plugins: [errorBarPlugin, zeroLinePlugin]
+    });
+
+  }
+
+  loadChartScript(initChart);
+
+})();
+/* ]]> */
+</script>
